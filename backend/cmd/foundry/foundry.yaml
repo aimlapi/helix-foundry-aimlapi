@@ -60,7 +60,8 @@ aws:
 
 foundry:
   # Owners choose a model provider of these kinds in Settings > AI models,
-  # Ollama first. Until one does, model work runs on the install's default:
+  # Ollama first, then AI/ML API. Until one does, model work runs on the
+  # install's default:
   # HELIX_FOUNDRY__AI__DEFAULT__PROVIDER's (for Ollama, with
   # HELIX_FOUNDRY__AI__DEFAULT__BASE_URL, __MODELS__* and maybe
   # __CONTEXT_TOKENS); without one, what foundry finds on this machine (an
@@ -70,7 +71,7 @@ foundry:
   # http, and a local model on a CPU is slow: a call gets half an hour and a
   # probe a quarter of an hour to pass.
   ai:
-    kinds: [ollama, anthropic, openai, azure_openai, openai_compatible, bedrock, cohere, aimlapi]
+    kinds: [ollama, aimlapi, anthropic, openai, azure_openai, openai_compatible, bedrock, cohere]
     allow_private_hosts: true
     call_timeout: "30m"
     probe: { timeout: "15m", lease: "20m" }
