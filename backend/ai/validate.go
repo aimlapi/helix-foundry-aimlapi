@@ -69,7 +69,7 @@ var (
 // Catalog.Unpriced's to check.
 func (s Settings) Validate(r Rules) error {
 	switch p := s.Provider.(type) {
-	case Anthropic, OpenAI, Cohere:
+	case Anthropic, OpenAI, Cohere, AIMLAPI:
 	case AzureOpenAI:
 		if _, err := AzureEndpoint(p.Endpoint); err != nil {
 			return err
@@ -119,6 +119,11 @@ func (s Settings) Validate(r Rules) error {
 			// prices per account): its models cost what their owner says.
 			if kind == KindCohere {
 				return invalid(field+".price", "must be your own rates for a Cohere model")
+			}
+			// Nor AI/ML API rows: its models cost what its price list says,
+			// which their owner enters.
+			if kind == KindAIMLAPI {
+				return invalid(field+".price", "must be your own rates for an AI/ML API model")
 			}
 		case PriceTableAs:
 			if kind != KindAzureOpenAI && kind != KindBedrock {

@@ -2314,6 +2314,7 @@ enum FoundryAIKind {
   FOUNDRY_AI_KIND_OLLAMA = 5;
   FOUNDRY_AI_KIND_OPENAI_COMPATIBLE = 6;
   FOUNDRY_AI_KIND_COHERE = 7;
+  FOUNDRY_AI_KIND_AIMLAPI = 8;
 }
 
 // FoundryAIProvider is where a workspace's model calls go: one message per
@@ -2327,6 +2328,7 @@ message FoundryAIProvider {
     FoundryAIOllama ollama = 5;
     FoundryAICompatible openai_compatible = 6;
     FoundryAICohere cohere = 7;
+    FoundryAIAIMLAPI aimlapi = 8;
   }
 }
 
@@ -2352,6 +2354,11 @@ message FoundryAIBedrock {
 // Cohere's API, called through its OpenAI-compatible Chat Completions; its
 // models are priced at the owner's own rates.
 message FoundryAICohere {}
+
+// AI/ML API (https://api.aimlapi.com/v1), called through its
+// OpenAI-compatible Chat Completions; its models are priced at the owner's
+// own rates.
+message FoundryAIAIMLAPI {}
 
 // An Ollama server's native API, which takes no key.
 message FoundryAIOllama {

@@ -141,6 +141,7 @@ describe("hosted", () => {
         suggested: BEDROCK_SUGGESTED,
       },
       { kind: "FOUNDRY_AI_KIND_COHERE", key: "FOUNDRY_AI_KEY_REQUIRED" },
+      { kind: "FOUNDRY_AI_KIND_AIMLAPI", key: "FOUNDRY_AI_KEY_REQUIRED" },
     ]);
     expect(ai.privateHostsAllowed).toBe(false);
     // Acme is on Pro.
@@ -1224,6 +1225,58 @@ describe("Amazon Bedrock", () => {
   });
 });
 
+describe("AI/ML API", () => {
+  const AIML_KEY = "sentinelAimlKey0123456789abcdefWXYZ";
+  const RATES = { inputUsdPerMtok: "0.25", outputUsdPerMtok: "2" };
+  const aimlapi = (models: object, apiKey?: string) => ({
+    provider: { aimlapi: {} },
+    models,
+    ...(apiKey && { apiKey }),
+  });
+
+  it("runs on the owner's models at their rates once the key passes its test", async () => {
+    const { call, read, ai } = await load();
+    const models = each({ name: "openai/gpt-5-mini", rates: RATES });
+    const put = await call("PUT", AI_PATH, aimlapi(models, AIML_KEY));
+    expect(put.status).toBe(200);
+    expect(put.body.ai.pending).toMatchObject({
+      kind: "FOUNDRY_AI_KIND_AIMLAPI",
+      provider: { aimlapi: {} },
+      models,
+      keyHint: "…WXYZ",
+      label: "AI/ML API",
+    });
+    expect(JSON.stringify(put.body)).not.toContain("sentinel");
+    tested();
+    expect((await read()).active?.kind).toBe("FOUNDRY_AI_KIND_AIMLAPI");
+    expect(ai.aiLabel("ws_acme")).toBe("AI/ML API");
+    // The agent calls it as an OpenAI-compatible server.
+    expect(ai.aiProvider("ws_acme")).toBe("openai_compatible");
+  });
+
+  it("prices its models only at the owner's rates", async () => {
+    const { call } = await load();
+    const r = await call(
+      "PUT",
+      AI_PATH,
+      aimlapi(each({ name: "openai/gpt-5-mini", table: {} }), AIML_KEY),
+    );
+    expect(r.status).toBe(400);
+    expect(r.body.message).toBe(
+      "models.draft.price must be your own rates for an AI/ML API model",
+    );
+  });
+
+  it("names AI/ML API's own URL as its models' endpoint, and takes none", async () => {
+    const api = await import("@/web/areas/workspace/ai-api");
+    expect(api.idEndpoint({ aimlapi: {} })).toBe("https://api.aimlapi.com/v1");
+    expect(api.providerKind({ aimlapi: {} })).toBe("FOUNDRY_AI_KIND_AIMLAPI");
+    expect(
+      api.endpointProblem("FOUNDRY_AI_KIND_AIMLAPI", "", false),
+    ).toBeUndefined();
+  });
+});
+
 describe("Cohere", () => {
   const COHERE_KEY = "sentinelCohereKey0123456789abcdefWXYZ";
   const RATES = { inputUsdPerMtok: "2.5", outputUsdPerMtok: "10" };
@@ -1341,8 +1394,8 @@ describe("a local API", () => {
     expect(ai.privateHostsAllowed).toBe(true);
     expect(ai.proRequired).toBe(false);
     expect((await call("PUT", AI_PATH, CLAUDE)).status).toBe(200);
-    // OpenAI, Azure OpenAI, custom servers, Amazon Bedrock and Cohere too,
-    // with no plan, and Ollama.
+    // OpenAI, Azure OpenAI, custom servers, Amazon Bedrock, Cohere and
+    // AI/ML API too, with no plan, and Ollama.
     expect(ai.offered?.map((o) => o.kind)).toEqual([
       "FOUNDRY_AI_KIND_ANTHROPIC",
       "FOUNDRY_AI_KIND_OPENAI",
@@ -1351,6 +1404,7 @@ describe("a local API", () => {
       "FOUNDRY_AI_KIND_OLLAMA",
       "FOUNDRY_AI_KIND_BEDROCK",
       "FOUNDRY_AI_KIND_COHERE",
+      "FOUNDRY_AI_KIND_AIMLAPI",
     ]);
     expect((await call("PUT", AI_PATH, bedrock("ap-southeast-2"))).status).toBe(
       200,

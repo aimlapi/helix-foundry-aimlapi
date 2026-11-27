@@ -23,8 +23,9 @@ func everyKind() map[Kind]Settings {
 			Models: every(Model{Name: "drafts", Price: PriceTableAs{Model: "gpt-6.1"}})},
 		KindBedrock: {Provider: Bedrock{Region: "eu-west-1", FIPS: true},
 			Models: every(Model{Name: "eu.anthropic.claude-sonnet-5-5", Price: PriceTableAs{Model: "anthropic.claude-sonnet-5-5"}})},
-		KindCohere: {Provider: Cohere{}, Models: every(Model{Name: "command-a-03-2025", Price: PriceRates{Input: 2500, Output: 10000}})},
-		KindOllama: {Provider: Ollama{BaseURL: "http://127.0.0.1:11434", ContextTokens: 65536}, Models: every(Model{Name: "qwen3:32b", Price: PriceFree{}})},
+		KindCohere:  {Provider: Cohere{}, Models: every(Model{Name: "command-a-03-2025", Price: PriceRates{Input: 2500, Output: 10000}})},
+		KindAIMLAPI: {Provider: AIMLAPI{}, Models: every(Model{Name: "openai/gpt-5-mini", Price: PriceRates{Input: 250, Output: 2000}})},
+		KindOllama:  {Provider: Ollama{BaseURL: "http://127.0.0.1:11434", ContextTokens: 65536}, Models: every(Model{Name: "qwen3:32b", Price: PriceFree{}})},
 		KindCompatible: {Provider: Compatible{BaseURL: "https://llm.example.com/v1", API: CompatResponses, MaxCallsInFlight: 6},
 			Models: every(Model{Name: "llama-4", Price: PriceFree{}})},
 	}
@@ -88,6 +89,11 @@ func TestAgentModels(t *testing.T) {
 				Provider:        ontologyagent.OpenAICompatible{BaseURL: "https://api.cohere.ai/compatibility/v1", API: ontologyagent.CompatChatCompletions},
 				CallTimeoutSecs: 600,
 			}, ontologyagent.ModelSpec{Name: "command-a-03-2025", Price: ontologyagent.PriceRates{Input: 2500, Output: 10000}, MaxOutputTokens: 8192}},
+			// AI/ML API, as an OpenAI-compatible server at its own URL alone.
+			KindAIMLAPI: {ontologyagent.Endpoint{
+				Provider:        ontologyagent.OpenAICompatible{BaseURL: "https://api.aimlapi.com/v1", API: ontologyagent.CompatChatCompletions},
+				CallTimeoutSecs: 600,
+			}, ontologyagent.ModelSpec{Name: "openai/gpt-5-mini", Price: ontologyagent.PriceRates{Input: 250, Output: 2000}}},
 			KindOllama: {ontologyagent.Endpoint{Provider: ontologyagent.Ollama{BaseURL: "http://127.0.0.1:11434"}, CallTimeoutSecs: 600, MaxCallsInFlight: 1},
 				ontologyagent.ModelSpec{Name: "qwen3:32b", Price: ontologyagent.PriceFree{}, ContextTokens: 65536, Revision: "sha256:" + strings.Repeat("cd", 32)}},
 			KindCompatible: {ontologyagent.Endpoint{

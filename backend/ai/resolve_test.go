@@ -264,6 +264,32 @@ func TestResolve(t *testing.T) {
 		}
 	})
 
+	// An AI/ML API setting runs on the agent's OpenAI-compatible wire at
+	// AI/ML API's URL alone, and failure copy names AI/ML API.
+	t.Run("resolves AI/ML API as an OpenAI-compatible server", func(t *testing.T) {
+		keys := keyring(t)
+		roles := every(Model{Name: "openai/gpt-5-mini", Price: PriceRates{Input: 250, Output: 2000}})
+		const key = "aiml0123456789abcdef0123456789abcdef01"
+		r := &Resolver{DB: activeConfigs{
+			"ws-a": savedConfig(t, keys, "cfg-a", "ws-a", key, Settings{Provider: AIMLAPI{}, Models: roles}),
+		}, Keyring: keys, Deployment: hosted, Plans: pro}
+		got, err := r.ResolveServed(ctx, "ws-a", []string{"anthropic", "openai_compatible"})
+		endpoint := ontologyagent.Endpoint{
+			Provider:        ontologyagent.OpenAICompatible{BaseURL: "https://api.aimlapi.com/v1", API: ontologyagent.CompatChatCompletions},
+			CallTimeoutSecs: got.Turn().Endpoint.CallTimeoutSecs,
+		}
+		if err != nil || got.Key.Reveal() != key || got.Label() != "AI/ML API" || got.Turn().Endpoint != endpoint ||
+			got.Ask().Endpoint != endpoint || got.Extract().Endpoint != endpoint || got.Title().Endpoint != endpoint {
+			t.Fatalf("Resolve(AI/ML API) = %+v, %v", got, err)
+		}
+		if got.Turn().Draft.Price != (ontologyagent.PriceRates{Input: 250, Output: 2000}) {
+			t.Fatalf("AI/ML API's models = %+v", got.Turn())
+		}
+		if _, err := r.ResolveServed(ctx, "ws-a", []string{"anthropic", "aimlapi"}); !errors.Is(err, ErrNotServed) {
+			t.Fatalf("AI/ML API on an agent that calls no OpenAI-compatible server = %v", err)
+		}
+	})
+
 	// A row this backend can't read stops the run for good with copy that
 	// says how to fix it, rather than running on a guess.
 	t.Run("refuses settings it can't read", func(t *testing.T) {

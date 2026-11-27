@@ -9432,6 +9432,10 @@
       },
       "description": "FoundryAI is a workspace's AI setting."
     },
+    "v1FoundryAIAIMLAPI": {
+      "type": "object",
+      "description": "AI/ML API (https://api.aimlapi.com/v1), called through its\nOpenAI-compatible Chat Completions; its models are priced at the owner's\nown rates."
+    },
     "v1FoundryAIAnthropic": {
       "type": "object",
       "description": "Claude at api.anthropic.com."
@@ -9604,7 +9608,8 @@
         "FOUNDRY_AI_KIND_BEDROCK",
         "FOUNDRY_AI_KIND_OLLAMA",
         "FOUNDRY_AI_KIND_OPENAI_COMPATIBLE",
-        "FOUNDRY_AI_KIND_COHERE"
+        "FOUNDRY_AI_KIND_COHERE",
+        "FOUNDRY_AI_KIND_AIMLAPI"
       ],
       "default": "FOUNDRY_AI_KIND_UNSPECIFIED",
       "description": "FoundryAIKind is a model provider kind. Every kind is declared; a\ndeployment offers those its agent implements (FoundryAI.offered)."
@@ -9724,6 +9729,9 @@
         },
         "cohere": {
           "$ref": "#/definitions/v1FoundryAICohere"
+        },
+        "aimlapi": {
+          "$ref": "#/definitions/v1FoundryAIAIMLAPI"
         }
       },
       "description": "FoundryAIProvider is where a workspace's model calls go: one message per\nkind, holding that kind's endpoint settings and never a key."

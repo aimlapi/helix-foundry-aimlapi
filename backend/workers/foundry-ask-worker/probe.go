@@ -141,7 +141,8 @@ func (p *prober) probe(ctx context.Context, c *model.FoundryAIConfig) (model.Fou
 		}
 	}
 	request := p.deployment.ProbeRequest(c.ID, settings, p.cfg.Timeout)
-	// The kind the agent calls: Cohere's is an OpenAI-compatible server.
+	// The kind the agent calls: Cohere's and AI/ML API's are
+	// OpenAI-compatible servers.
 	served := string(request.Endpoint.Provider.Kind())
 	infoCtx, cancelInfo := context.WithTimeout(ctx, config.AskReadyWait)
 	info, err := p.agent.Info(infoCtx)

@@ -5510,7 +5510,8 @@ export type FoundryAiKind =
   | "FOUNDRY_AI_KIND_BEDROCK"
   | "FOUNDRY_AI_KIND_OLLAMA"
   | "FOUNDRY_AI_KIND_OPENAI_COMPATIBLE"
-  | "FOUNDRY_AI_KIND_COHERE";
+  | "FOUNDRY_AI_KIND_COHERE"
+  | "FOUNDRY_AI_KIND_AIMLAPI";
 /** The kinds a provider can be: every FoundryAiKind but UNSPECIFIED. */
 export type FoundryAiProviderKind = Exclude<
   FoundryAiKind,
@@ -5536,6 +5537,8 @@ export type FoundryAiProvider = {
   bedrock?: { region?: string; fips?: boolean };
   // Cohere's API, through its OpenAI-compatible Chat Completions.
   cohere?: Record<string, never>;
+  // AI/ML API, through its OpenAI-compatible Chat Completions.
+  aimlapi?: Record<string, never>;
   // The context window models load with; "0" or unset is 65536.
   ollama?: { baseUrl?: string; contextTokens?: string };
   // baseUrl includes its /v1. maxCallsInFlight is a uint32, so a JSON number

@@ -190,6 +190,9 @@ func defaultSettings(c config.AIDefault) (Settings, error) {
 	case KindCohere:
 		// A default's models are priced by table, which has no Cohere rows.
 		return Settings{}, errors.New("foundry.ai.default.provider: cohere can't be a default, as Helix's price table has no Cohere models; an owner saves it with their own rates")
+	case KindAIMLAPI:
+		// Nor AI/ML API rows.
+		return Settings{}, errors.New("foundry.ai.default.provider: aimlapi can't be a default, as Helix's price table has no AI/ML API models; an owner saves it with their own rates")
 	case KindOllama:
 		window := c.ContextTokens
 		if window == 0 {

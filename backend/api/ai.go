@@ -383,6 +383,7 @@ var kindToProto = map[ai.Kind]foundryv1.FoundryAIKind{
 	ai.KindOllama:      foundryv1.FoundryAIKind_FOUNDRY_AI_KIND_OLLAMA,
 	ai.KindCompatible:  foundryv1.FoundryAIKind_FOUNDRY_AI_KIND_OPENAI_COMPATIBLE,
 	ai.KindCohere:      foundryv1.FoundryAIKind_FOUNDRY_AI_KIND_COHERE,
+	ai.KindAIMLAPI:     foundryv1.FoundryAIKind_FOUNDRY_AI_KIND_AIMLAPI,
 }
 
 var keyRuleToProto = map[ai.KeyRule]foundryv1.FoundryAIKey{
@@ -426,6 +427,8 @@ func providerFromProto(p *foundryv1.FoundryAIProvider) (ai.Provider, error) {
 		return ai.Bedrock{Region: strings.TrimSpace(k.Bedrock.GetRegion()), FIPS: k.Bedrock.GetFips()}, nil
 	case *foundryv1.FoundryAIProvider_Cohere:
 		return ai.Cohere{}, nil
+	case *foundryv1.FoundryAIProvider_Aimlapi:
+		return ai.AIMLAPI{}, nil
 	case *foundryv1.FoundryAIProvider_Ollama:
 		window := k.Ollama.GetContextTokens()
 		if window == 0 {
@@ -463,6 +466,8 @@ func providerToProto(p ai.Provider) *foundryv1.FoundryAIProvider {
 		return &foundryv1.FoundryAIProvider{Kind: &foundryv1.FoundryAIProvider_Bedrock{Bedrock: &foundryv1.FoundryAIBedrock{Region: p.Region, Fips: p.FIPS}}}
 	case ai.Cohere:
 		return &foundryv1.FoundryAIProvider{Kind: &foundryv1.FoundryAIProvider_Cohere{Cohere: &foundryv1.FoundryAICohere{}}}
+	case ai.AIMLAPI:
+		return &foundryv1.FoundryAIProvider{Kind: &foundryv1.FoundryAIProvider_Aimlapi{Aimlapi: &foundryv1.FoundryAIAIMLAPI{}}}
 	case ai.Ollama:
 		return &foundryv1.FoundryAIProvider{Kind: &foundryv1.FoundryAIProvider_Ollama{Ollama: &foundryv1.FoundryAIOllama{
 			BaseUrl: p.BaseURL, ContextTokens: p.ContextTokens,

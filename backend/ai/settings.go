@@ -25,12 +25,13 @@ const (
 	KindAzureOpenAI Kind = "azure_openai"
 	KindBedrock     Kind = "bedrock"
 	KindCohere      Kind = "cohere"
+	KindAIMLAPI     Kind = "aimlapi"
 	KindOllama      Kind = "ollama"
 	KindCompatible  Kind = "openai_compatible"
 )
 
 // Kinds are every kind, in the order the settings page offers them.
-var Kinds = []Kind{KindAnthropic, KindOpenAI, KindAzureOpenAI, KindBedrock, KindCohere, KindOllama, KindCompatible}
+var Kinds = []Kind{KindAnthropic, KindOpenAI, KindAzureOpenAI, KindBedrock, KindCohere, KindAIMLAPI, KindOllama, KindCompatible}
 
 // ParseKind is the kind named s.
 func ParseKind(s string) (Kind, error) {
@@ -127,6 +128,16 @@ var cohereMaxOutput = map[string]uint32{
 
 const cohereLeastOutput = 4096
 
+// AIMLAPI is AI/ML API under the owner's key, called through its
+// OpenAI-compatible Chat Completions (AIMLAPIBaseURL): the ontology agent and
+// the Assistant call it as they call an OpenAI-compatible server. The key
+// goes to that URL alone: no setting of this kind names another.
+type AIMLAPI struct{}
+
+// AIMLAPIBaseURL is AI/ML API's OpenAI-compatible API, which serves Chat
+// Completions with tools and strict structured output.
+const AIMLAPIBaseURL = "https://api.aimlapi.com/v1"
+
 // Ollama is an Ollama server's native API at BaseURL, which takes no key.
 // ContextTokens is the context window it is asked to load models with.
 type Ollama struct {
@@ -155,6 +166,7 @@ func (OpenAI) Kind() Kind      { return KindOpenAI }
 func (AzureOpenAI) Kind() Kind { return KindAzureOpenAI }
 func (Bedrock) Kind() Kind     { return KindBedrock }
 func (Cohere) Kind() Kind      { return KindCohere }
+func (AIMLAPI) Kind() Kind     { return KindAIMLAPI }
 func (Ollama) Kind() Kind      { return KindOllama }
 func (Compatible) Kind() Kind  { return KindCompatible }
 
@@ -163,6 +175,7 @@ func (OpenAI) provider()      {}
 func (AzureOpenAI) provider() {}
 func (Bedrock) provider()     {}
 func (Cohere) provider()      {}
+func (AIMLAPI) provider()     {}
 func (Ollama) provider()      {}
 func (Compatible) provider()  {}
 
@@ -286,7 +299,7 @@ func DecodeSettings(raw []byte) (Settings, error) {
 func marshalProvider(p Provider) (json.RawMessage, error) {
 	var fields any
 	switch p := p.(type) {
-	case Anthropic, OpenAI, Cohere:
+	case Anthropic, OpenAI, Cohere, AIMLAPI:
 		fields = struct {
 			Kind Kind `json:"kind"`
 		}{p.Kind()}
@@ -331,11 +344,11 @@ func decodeProvider(raw json.RawMessage) (Provider, error) {
 	var p Provider
 	var err error
 	switch head.Kind {
-	case KindAnthropic, KindOpenAI, KindCohere:
+	case KindAnthropic, KindOpenAI, KindCohere, KindAIMLAPI:
 		err = strict(raw, &struct {
 			Kind Kind `json:"kind"`
 		}{})
-		p = map[Kind]Provider{KindAnthropic: Anthropic{}, KindOpenAI: OpenAI{}, KindCohere: Cohere{}}[head.Kind]
+		p = map[Kind]Provider{KindAnthropic: Anthropic{}, KindOpenAI: OpenAI{}, KindCohere: Cohere{}, KindAIMLAPI: AIMLAPI{}}[head.Kind]
 	case KindAzureOpenAI:
 		var f struct {
 			Kind     Kind   `json:"kind"`

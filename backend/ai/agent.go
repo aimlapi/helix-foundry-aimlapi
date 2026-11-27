@@ -110,6 +110,8 @@ func (s Settings) endpoint(callTimeout time.Duration) ontologyagent.Endpoint {
 		e.Provider = ontologyagent.Bedrock{Region: p.Region, FIPS: p.FIPS}
 	case Cohere:
 		e.Provider = ontologyagent.OpenAICompatible{BaseURL: CohereBaseURL, API: ontologyagent.CompatChatCompletions}
+	case AIMLAPI:
+		e.Provider = ontologyagent.OpenAICompatible{BaseURL: AIMLAPIBaseURL, API: ontologyagent.CompatChatCompletions}
 	case Ollama:
 		e.Provider, e.MaxCallsInFlight = ontologyagent.Ollama{BaseURL: p.BaseURL}, 1
 	case Compatible:

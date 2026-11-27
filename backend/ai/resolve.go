@@ -79,6 +79,8 @@ func Label(p Provider) string {
 		return "Amazon Bedrock"
 	case Cohere:
 		return "Cohere"
+	case AIMLAPI:
+		return "AI/ML API"
 	case Ollama:
 		return "Ollama"
 	case Compatible:
@@ -229,8 +231,8 @@ func (r *Resolver) ResolveServed(ctx context.Context, workspaceID string, provid
 	if err != nil {
 		return Resolved{}, err
 	}
-	// The kind the agent calls, which is the setting's own but for Cohere's,
-	// called as an OpenAI-compatible server.
+	// The kind the agent calls, which is the setting's own but for Cohere's
+	// and AI/ML API's, called as an OpenAI-compatible server.
 	if kind := resolved.endpoint().Provider.Kind(); !slices.Contains(providers, string(kind)) {
 		return Resolved{}, fmt.Errorf("%w: %s", ErrNotServed, kind)
 	}

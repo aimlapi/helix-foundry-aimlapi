@@ -36,7 +36,7 @@ const ROLE_MODELS = (name: string) => ({
 
 describe("every kind and failure the contracts declare", () => {
   it("has a card, a mark or a text card, and a disclosure line", () => {
-    expect(KINDS).toHaveLength(7);
+    expect(KINDS).toHaveLength(8);
     expect(Object.keys(AI.PROVIDERS).sort()).toEqual([...KINDS].sort());
     expect(AI.PROVIDER_KINDS.sort()).toEqual([...KINDS].sort());
     for (const kind of KINDS) {
@@ -45,7 +45,7 @@ describe("every kind and failure the contracts declare", () => {
       expect(AI.disclosure(kind)).toMatch(/\.$/);
     }
     // The agent's kinds, which its catalog rows and Ask events name: every
-    // one a card's, Cohere's being an OpenAI-compatible server's.
+    // one a card's, Cohere's and AI/ML API's being an OpenAI-compatible server's.
     expect(
       [...new Set(KINDS.map((k) => AI.PROVIDERS[k].agent))].sort(),
     ).toEqual(constants("ask_event", "ProviderKind").sort());

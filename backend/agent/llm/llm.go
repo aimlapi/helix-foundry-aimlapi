@@ -13,6 +13,7 @@
 //   - ai.Cohere: Chat Completions (chat.go) at Cohere's Compatibility API,
 //     never with the reasoning knob (ai.Kind.Reasons), as the engine calls
 //     it;
+//   - ai.AIMLAPI: Chat Completions (chat.go) at AI/ML API's base URL;
 //   - ai.Ollama: the native /api/chat (ollama.go), whose options set the
 //     context window: Ollama's OpenAI-compatible /v1 has no way to, and
 //     would load the model in the server's default window and cut the
@@ -253,6 +254,8 @@ func NewFor(r ai.Resolved, catalog *ai.Catalog, role ai.Role) (Binding, error) {
 		}
 	case ai.Cohere:
 		out.Model = newChat(ai.CohereBaseURL, key, m.Name, reasoning, r.CallTimeout, client, nil)
+	case ai.AIMLAPI:
+		out.Model = newChat(ai.AIMLAPIBaseURL, key, m.Name, reasoning, r.CallTimeout, client, nil)
 	case ai.Ollama:
 		// The window the engine loads the model with: the owner's, at most
 		// what the probe read of the model.

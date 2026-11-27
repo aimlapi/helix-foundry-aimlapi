@@ -163,6 +163,14 @@ export const PROVIDERS: Record<FoundryAiProviderKind, ProviderCopy> = {
     agent: "openai_compatible",
     keyPlaceholder: "A production API key",
   },
+  // The agent calls AI/ML API as an OpenAI-compatible server, at
+  // AIMLAPI_BASE_URL.
+  FOUNDRY_AI_KIND_AIMLAPI: {
+    title: "AI/ML API",
+    label: "AI/ML API",
+    agent: "openai_compatible",
+    keyPlaceholder: "An AI/ML API key",
+  },
   FOUNDRY_AI_KIND_OLLAMA: {
     title: "Ollama",
     label: "Ollama",
@@ -284,6 +292,8 @@ export function disclosure(
       return "Sent to OpenAI under your API key, with response storage off.";
     case "FOUNDRY_AI_KIND_COHERE":
       return "Sent to Cohere under your API key.";
+    case "FOUNDRY_AI_KIND_AIMLAPI":
+      return "Sent to AI/ML API under your API key.";
     case "FOUNDRY_AI_KIND_AZURE_OPENAI": {
       const host = hostOf(provider.azureOpenai?.endpoint);
       return host
@@ -424,6 +434,21 @@ export const COHERE_BASE_URL = "https://api.cohere.ai/compatibility/v1";
  * (newer ones are capped until Cohere's sales lift it).
  */
 export const COHERE_MODEL = "command-a-03-2025";
+
+// ---------------------------------------------------------------- AI/ML API
+
+/**
+ * AI/ML API's OpenAI-compatible API, which the agent and the Assistant call
+ * through Chat Completions (the WFE's ai.AIMLAPIBaseURL): the endpoint its
+ * models' ids name.
+ */
+export const AIMLAPI_BASE_URL = "https://api.aimlapi.com/v1";
+
+/**
+ * The model AI/ML API's card starts every task on: one its catalog lists
+ * with tools, structured output and streaming, at a low price.
+ */
+export const AIMLAPI_MODEL = "openai/gpt-5-mini";
 
 // ---------------------------------------------------------------- Ollama
 
@@ -992,6 +1017,7 @@ const PROVIDER_FIELD: Record<FoundryAiProviderKind, keyof FoundryAiProvider> = {
   FOUNDRY_AI_KIND_AZURE_OPENAI: "azureOpenai",
   FOUNDRY_AI_KIND_BEDROCK: "bedrock",
   FOUNDRY_AI_KIND_COHERE: "cohere",
+  FOUNDRY_AI_KIND_AIMLAPI: "aimlapi",
   FOUNDRY_AI_KIND_OLLAMA: "ollama",
   FOUNDRY_AI_KIND_OPENAI_COMPATIBLE: "openaiCompatible",
 };
@@ -1134,7 +1160,7 @@ const REGION = /^[a-z]{2}(-[a-z]+)+-\d+$/;
 /**
  * Why a kind's endpoint can't be saved here, or undefined when it can.
  * `value` is the Azure endpoint, the Bedrock region, or the Ollama or
- * custom server's base URL; Claude, OpenAI and Cohere take none. Hosted, a server
+ * custom server's base URL; Claude, OpenAI, Cohere and AI/ML API take none. Hosted, a server
  * must be https on a public host; a local install allows http and private
  * addresses. An Ollama server's is its own address, not its API's.
  *
@@ -1153,6 +1179,7 @@ export function endpointProblem(
     case "FOUNDRY_AI_KIND_ANTHROPIC":
     case "FOUNDRY_AI_KIND_OPENAI":
     case "FOUNDRY_AI_KIND_COHERE":
+    case "FOUNDRY_AI_KIND_AIMLAPI":
       return undefined;
     case "FOUNDRY_AI_KIND_AZURE_OPENAI":
       return azureEndpoint(value)
@@ -1355,7 +1382,7 @@ export type Choice = {
  * Whether saving `next` with the key left blank keeps the setting's key,
  * as the WFE decides (ai.CanReuseKey): only while the setting still holds
  * one, and only where it belongs to the endpoint the calls go to. A Claude,
- * OpenAI, Bedrock or Cohere key belongs to the account, whatever the
+ * OpenAI, Bedrock, Cohere or AI/ML API key belongs to the account, whatever the
  * models; an Azure key to its resource and draft deployment; a custom
  * server's to its URL; Ollama takes none.
  *
@@ -1373,6 +1400,7 @@ export function canReuseKey(
     case "FOUNDRY_AI_KIND_OPENAI":
     case "FOUNDRY_AI_KIND_BEDROCK":
     case "FOUNDRY_AI_KIND_COHERE":
+    case "FOUNDRY_AI_KIND_AIMLAPI":
       return providerKind(was) === next.kind;
     case "FOUNDRY_AI_KIND_AZURE_OPENAI": {
       const before = azureEndpoint(was?.azureOpenai?.endpoint || ""),
@@ -1407,8 +1435,8 @@ export type Readers = {
 /**
  * The endpoint a provider's model ids name, as the WFE stores it: an Azure
  * resource's (its origin is in azure:{h8}/…) or a custom server's base URL
- * (compatible:{h8}/…), Cohere's being COHERE_BASE_URL, as the agent calls
- * it; undefined for a kind whose ids name only the model,
+ * (compatible:{h8}/…), Cohere's being COHERE_BASE_URL and AI/ML API's
+ * AIMLAPI_BASE_URL, as the agent calls them; undefined for a kind whose ids name only the model,
  * and for the default, whose endpoint the WFE doesn't say. So a custom or
  * Azure default counts as another endpoint than any the workspace names.
  *
@@ -1416,11 +1444,15 @@ export type Readers = {
  * idEndpoint({ openaiCompatible: { baseUrl: "https://LLM.example.com/v1/" } }); // "https://llm.example.com/v1"
  * idEndpoint({ azureOpenai: { endpoint: "https://acme.openai.azure.com" } }); // "https://acme.openai.azure.com/openai/v1"
  * idEndpoint({ cohere: {} }); // "https://api.cohere.ai/compatibility/v1"
+ * idEndpoint({ aimlapi: {} }); // "https://api.aimlapi.com/v1"
  * idEndpoint({ anthropic: {} }); // undefined
  */
 export const idEndpoint = (p?: FoundryAiProvider) =>
   azureEndpoint(p?.azureOpenai?.endpoint || "") ??
-  baseUrl(p?.openaiCompatible?.baseUrl || (p?.cohere ? COHERE_BASE_URL : ""));
+  baseUrl(
+    p?.openaiCompatible?.baseUrl ||
+      (p?.cohere ? COHERE_BASE_URL : p?.aimlapi ? AIMLAPI_BASE_URL : ""),
+  );
 
 /**
  * Whether documents are read again after a switch: the agent keeps what

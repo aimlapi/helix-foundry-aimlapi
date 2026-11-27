@@ -1607,3 +1607,94 @@ func TestUpdateFoundryAICohere(t *testing.T) {
 		}
 	})
 }
+
+// AI/ML API saves as an owner's key for its account, with each model at the
+// owner's own rates: Helix's price table has no AI/ML API rows, so nothing is
+// suggested and a model priced by the table is refused.
+func TestUpdateFoundryAIAIMLAPI(t *testing.T) {
+	ctx := ports.WithActor(context.Background(), owner)
+	const aimlKey = "sentinelAimlKey0123456789abcdefWXYZ"
+	cfg := aiConfig(modeCloud, false, "anthropic", "aimlapi")
+	aiml := &foundryv1.UpdateFoundryAIRequest_Provider{Provider: &foundryv1.FoundryAIProvider{
+		Kind: &foundryv1.FoundryAIProvider_Aimlapi{Aimlapi: &foundryv1.FoundryAIAIMLAPI{}},
+	}}
+	rated := func(name string) *foundryv1.FoundryAIModel {
+		return &foundryv1.FoundryAIModel{Name: name, Price: &foundryv1.FoundryAIModel_Rates{Rates: &foundryv1.FoundryAIRates{
+			InputUsdPerMtok: "0.25", OutputUsdPerMtok: "2"}}}
+	}
+	models := func() *foundryv1.FoundryAIModels {
+		return &foundryv1.FoundryAIModels{Draft: rated("openai/gpt-5-mini"), Ask: rated("openai/gpt-5-mini"),
+			Extract: rated("openai/gpt-5-mini"), Verify: rated("openai/gpt-5-mini")}
+	}
+
+	t.Run("offers AI/ML API with a key and no suggestions", func(t *testing.T) {
+		s, _ := aiService(t, cfg, "pro")
+		out, err := s.GetFoundryAI(ctx, &foundryv1.GetFoundryAIRequest{WorkspaceId: "ws-1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		offered := out.GetAi().GetOffered()
+		if len(offered) != 2 || offered[1].GetKind() != foundryv1.FoundryAIKind_FOUNDRY_AI_KIND_AIMLAPI ||
+			offered[1].GetKey() != foundryv1.FoundryAIKey_FOUNDRY_AI_KEY_REQUIRED || offered[1].GetSuggested() != nil {
+			t.Fatalf("offered = %v", offered)
+		}
+	})
+
+	t.Run("saves an AI/ML API key with the owner's rates", func(t *testing.T) {
+		s, store := aiService(t, cfg, "pro")
+		out, err := s.UpdateFoundryAI(ctx, &foundryv1.UpdateFoundryAIRequest{WorkspaceId: "ws-1", Choice: aiml, ApiKey: aimlKey, Models: models()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := store.saved[0]
+		settings, err := ai.DecodeSettings(c.Settings)
+		if err != nil {
+			t.Fatal(err)
+		}
+		key, err := ai.OpenKey(s.deps.ConnectorKeys, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		draft, _ := settings.Models.Draft.Price.(ai.PriceRates)
+		if c.Kind != "aimlapi" || key.Reveal() != aimlKey || settings.Provider != (ai.AIMLAPI{}) ||
+			settings.Models.Draft.Name != "openai/gpt-5-mini" || draft.Input != 250 || draft.Output != 2000 {
+			t.Fatalf("saved %+v: %+v", c, settings)
+		}
+		pending := out.GetAi().GetPending()
+		if pending.GetLabel() != "AI/ML API" || pending.GetKind() != foundryv1.FoundryAIKind_FOUNDRY_AI_KIND_AIMLAPI ||
+			pending.GetProvider().GetAimlapi() == nil {
+			t.Fatalf("pending = %v", pending)
+		}
+		raw, _ := protojson.Marshal(out)
+		if strings.Contains(string(raw), "sentinel") || strings.Contains(string(c.Settings), "sentinel") {
+			t.Fatalf("the key leaked: %s", raw)
+		}
+	})
+
+	t.Run("refuses a model priced by the table", func(t *testing.T) {
+		s, store := aiService(t, cfg, "pro")
+		table := models()
+		table.Ask = &foundryv1.FoundryAIModel{Name: "openai/gpt-5-mini", Price: &foundryv1.FoundryAIModel_Table{Table: &emptypb.Empty{}}}
+		_, err := s.UpdateFoundryAI(ctx, &foundryv1.UpdateFoundryAIRequest{WorkspaceId: "ws-1", Choice: aiml, ApiKey: aimlKey, Models: table})
+		if status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "models.ask.price") {
+			t.Fatalf("a table price: %v", err)
+		}
+		if len(store.saved) != 0 {
+			t.Fatalf("saved %d", len(store.saved))
+		}
+	})
+
+	// The key belongs to the AI/ML API account: a switch to another kind
+	// asks for that kind's key rather than sending this one on.
+	t.Run("never carries its key to another kind", func(t *testing.T) {
+		s, store := aiService(t, cfg, "pro")
+		if _, err := s.UpdateFoundryAI(ctx, &foundryv1.UpdateFoundryAIRequest{WorkspaceId: "ws-1", Choice: aiml, ApiKey: aimlKey, Models: models()}); err != nil {
+			t.Fatal(err)
+		}
+		store.view.Active = store.saved[0]
+		_, err := s.UpdateFoundryAI(ctx, &foundryv1.UpdateFoundryAIRequest{WorkspaceId: "ws-1", Choice: claudeChoice()})
+		if status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "Enter the API key for this endpoint.") {
+			t.Fatalf("Claude on AI/ML API's key: %v", err)
+		}
+	})
+}

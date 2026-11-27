@@ -66,7 +66,8 @@ import { isFoundryPro, proRequired } from "./billing";
 // output above 0; another model's row only for an Azure deployment or a
 // Bedrock model; no cost only for Ollama and custom servers; for Cohere,
 // whose models Helix's table doesn't price, rates only, with no cached-input
-// rate, as Cohere reports all input as cached), the endpoint
+// rate, as Cohere reports all input as cached; for AI/ML API, which the
+// table doesn't price either, rates only), the endpoint
 // passes the deployment's URL rules (an Azure OpenAI resource's https
 // endpoint, normalized to .../openai/v1; an AWS region for Bedrock, FIPS
 // kept only when on), a key is given or kept (canReuseKey) or not needed,
@@ -116,7 +117,7 @@ import { isFoundryPro, proRequired } from "./billing";
 // given, or a model pulled, since the install started; unset, it finds
 // what it found), `ollamaBundled: false` (the bundled Ollama isn't
 // running) and `aiKinds`, the kinds offered (Claude, OpenAI, Azure OpenAI,
-// custom OpenAI-compatible servers, Amazon Bedrock and Cohere, and in a
+// custom OpenAI-compatible servers, Amazon Bedrock, Cohere and AI/ML API, and in a
 // local API Ollama, which is never offered hosted).
 // Ollama servers, by base URL: the bundled one has qwen3.5:4b, which
 // Foundry runs, then embeddinggemma and qwen2.5:0.5b, which it can't; the
@@ -218,6 +219,7 @@ const KEY: Record<FoundryAiProviderKind, FoundryAiKey> = {
   FOUNDRY_AI_KIND_AZURE_OPENAI: "FOUNDRY_AI_KEY_REQUIRED",
   FOUNDRY_AI_KIND_BEDROCK: "FOUNDRY_AI_KEY_REQUIRED",
   FOUNDRY_AI_KIND_COHERE: "FOUNDRY_AI_KEY_REQUIRED",
+  FOUNDRY_AI_KIND_AIMLAPI: "FOUNDRY_AI_KEY_REQUIRED",
   FOUNDRY_AI_KIND_OLLAMA: "FOUNDRY_AI_KEY_NONE",
   FOUNDRY_AI_KIND_OPENAI_COMPATIBLE: "FOUNDRY_AI_KEY_OPTIONAL",
 };
@@ -518,6 +520,7 @@ const offered = (): FoundryAiProviderKind[] =>
     ...(LOCAL_TOKEN ? ["FOUNDRY_AI_KIND_OLLAMA" as const] : []),
     "FOUNDRY_AI_KIND_BEDROCK",
     "FOUNDRY_AI_KIND_COHERE",
+    "FOUNDRY_AI_KIND_AIMLAPI",
   ];
 
 function view(ws: string, owner = true): FoundryAi {
@@ -808,6 +811,11 @@ function save(
       return fail(
         "INVALID_ARGUMENT",
         `models.${role}.price must be your own rates for a Cohere model`,
+      );
+    else if (kind === "FOUNDRY_AI_KIND_AIMLAPI")
+      return fail(
+        "INVALID_ARGUMENT",
+        `models.${role}.price must be your own rates for an AI/ML API model`,
       );
     else models[role] = { name, table: {} };
   }
